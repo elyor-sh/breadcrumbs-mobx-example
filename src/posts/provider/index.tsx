@@ -2,7 +2,6 @@ import { type ReactNode, useState } from "react";
 
 import { PostPageModule, PostPageModuleContext } from "@/posts/provider/config";
 import { useGlobalsContext } from "@/providers/global/config";
-import { ModuleProvider } from "@/providers/global/module-provider";
 
 export const PostProvider = ({ children }: { children: ReactNode }) => {
   const { context } = useGlobalsContext();
@@ -11,8 +10,8 @@ export const PostProvider = ({ children }: { children: ReactNode }) => {
   );
 
   return (
-    <ModuleProvider context={PostPageModuleContext} value={postPageModule}>
+    <PostPageModuleContext value={postPageModule}>
       {children}
-    </ModuleProvider>
+    </PostPageModuleContext>
   );
 };

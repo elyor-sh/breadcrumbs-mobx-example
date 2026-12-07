@@ -5,7 +5,6 @@ import {
   ProfilePageModuleContext,
 } from "@/profile/provider/config";
 import { useGlobalsContext } from "@/providers/global/config";
-import { ModuleProvider } from "@/providers/global/module-provider";
 
 export const ProfileProvider = ({ children }: { children: ReactNode }) => {
   const { context } = useGlobalsContext();
@@ -14,8 +13,8 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
   );
 
   return (
-    <ModuleProvider context={ProfilePageModuleContext} value={profilePageModule}>
+    <ProfilePageModuleContext value={profilePageModule}>
       {children}
-    </ModuleProvider>
+    </ProfilePageModuleContext>
   );
 };

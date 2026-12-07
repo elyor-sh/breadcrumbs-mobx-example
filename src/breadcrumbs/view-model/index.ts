@@ -1,26 +1,17 @@
 import type { Params } from "react-router";
 
 import {
-  type BreadcrumbArgs,
   type BreadcrumbConfig,
   type BreadcrumbItem,
   getBreadcrumbConfig,
 } from "@/breadcrumbs/config";
 import type { GlobalsContextType } from "@/providers/global/config";
-import type { ModulesRegistry } from "@/providers/global/modules-registry";
-import { appendAutoRun, appendReaction } from "@/shared/lib/autorun";
+import { appendAutoRun } from "@/shared/lib/autorun";
 import type { ViewModelConstructor } from "@/shared/lib/create-use-store";
 import { makeViewModel } from "@/shared/lib/make-view-model";
+import { storeRegistry } from "@/shared/lib/store-registry";
 
 type ViewModel = ViewModelConstructor<GlobalsContextType>;
-
-type Crumb = {
-  pathname: string;
-  params: Params;
-  fallback: string;
-  /** заголовок из смонтированного стора, если есть */
-  live: string | undefined;
-};
 
 const APP_TITLE = "Breadcrumbs demo";
 
@@ -29,33 +20,22 @@ export class BreadcrumbsVM implements ViewModel {
     makeViewModel(this);
   }
 
-  get crumbs(): Crumb[] {
-    const { appRouter, modulesRegistry } = this.context;
-
-    return appRouter.matches.flatMap((match) => {
-      const config = getBreadcrumbConfig(match.route.handle);
-      if (!config) return [];
-
-      const args = { params: match.params, pathname: match.pathname };
-      return [
-        {
-          pathname: match.pathname,
-          params: match.params,
-          fallback: getFallback(config, args),
-          live: selectFromStores(config, args, modulesRegistry),
-        },
-      ];
-    });
-  }
-
+  /** Крошки = совпавшие роуты с `handle.breadcrumb` */
   get items(): BreadcrumbItem[] {
-    const { appRouter, breadcrumbsModel } = this.context;
+    const { appRouter } = this.context;
 
-    return this.crumbs.map(({ pathname, fallback, live }, index, list) => {
-      const current = index === list.length - 1;
+    const crumbs = appRouter.matches.flatMap((match) => {
+      const config = getBreadcrumbConfig(match.route.handle);
+      return config
+        ? [{ pathname: match.pathname, title: resolveTitle(config, match) }]
+        : [];
+    });
+
+    return crumbs.map(({ pathname, title }, index) => {
+      const current = index === crumbs.length - 1;
       return {
         id: pathname,
-        title: live ?? breadcrumbsModel.titles[pathname] ?? fallback,
+        title,
         current,
         to: current ? pathname : appRouter.withSavedSearch(pathname),
       };
@@ -63,17 +43,6 @@ export class BreadcrumbsVM implements ViewModel {
   }
 
   afterMount() {
-    // запоминаем заголовки из сторов, чтобы они оставались после ухода со страницы
-    appendReaction(
-      this,
-      () => this.crumbs.filter((crumb) => crumb.live),
-      (crumbs) =>
-        crumbs.forEach(({ pathname, live }) =>
-          this.context.breadcrumbsModel.setTitle(pathname, live!),
-        ),
-      { fireImmediately: true },
-    );
-
     appendAutoRun(this, () => {
       const current = this.items.at(-1);
       document.title = current ? `${current.title} · ${APP_TITLE}` : APP_TITLE;
@@ -81,25 +50,15 @@ export class BreadcrumbsVM implements ViewModel {
   }
 }
 
-// Важно: функции вне класса — методы VM становятся action (untracked),
-// а здесь нужно, чтобы computed отслеживал чтение сторов.
-
-function getFallback(config: BreadcrumbConfig, args: BreadcrumbArgs): string {
-  const title = typeof config === "object" ? config.fallback : config;
-  return typeof title === "function" ? title(args) : title;
-}
-
-function selectFromStores(
+// Вне класса: методы VM — action (untracked), а computed должен отслеживать сторы.
+function resolveTitle(
   config: BreadcrumbConfig,
-  args: BreadcrumbArgs,
-  registry: ModulesRegistry,
-): string | undefined {
-  if (typeof config !== "object") return undefined;
-
-  for (const source of config.from) {
-    const module = registry.get(source.context);
-    const title = module ? source.select(module, args) : undefined;
-    if (title) return title;
-  }
-  return undefined;
+  match: { params: Params; pathname: string },
+): string {
+  if (typeof config === "string") return config;
+  return config({
+    params: match.params,
+    pathname: match.pathname,
+    get: storeRegistry.get.bind(storeRegistry),
+  });
 }

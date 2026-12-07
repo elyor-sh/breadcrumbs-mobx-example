@@ -2,19 +2,14 @@ import { Link } from "react-router";
 
 import { PageTitle } from "@/shared/ui/state";
 
-const ROUTE_EXAMPLE = `// router.tsx — всё про крошку описано в конфиге роута
+const ROUTE_EXAMPLE = `// router.tsx — крошка описывается одной функцией в конфиге роута
 {
   path: "posts/:postId",
   element: <PostPage />,
   handle: {
-    breadcrumb: {
-      fallback: ({ params }) => \`Пост #\${params.postId}\`,
-      from: [
-        // заголовок берётся из стора страницы — без лишних запросов
-        fromStore(PostPageModuleContext, (m, { params }) =>
-          byParam(m.postModel.post, params.postId)?.title),
-      ],
-    },
+    breadcrumb: ({ params, get }) =>
+      get(PostPageModuleContext)?.postModel.post?.title ??
+      \`Пост #\${params.postId}\`,
   } satisfies RouteHandle,
 }`;
 
@@ -39,10 +34,9 @@ export const HomePage = () => {
           <code>BreadcrumbsVM</code> строит из них список (computed).
         </li>
         <li>
-          Динамические заголовки (имя, заголовок поста) читаются из стора
-          страницы через <code>fromStore</code> прямо в конфиге роута — VM страниц
-          про крошки не знают, лишних запросов нет. Значения кэшируются по
-          pathname.
+          Динамические заголовки читаются из стора страницы через{" "}
+          <code>get(Context)</code> прямо в конфиге роута — страницы и VM про крошки
+          не знают, лишних запросов нет.
         </li>
         <li>
           Крошка возвращает на страницу с теми же query-параметрами (фильтры

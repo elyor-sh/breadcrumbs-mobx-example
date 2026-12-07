@@ -4,6 +4,8 @@ import type { Context } from "react";
 import { observable, runInAction } from "mobx";
 import { useContext, useEffect, useRef, useState } from "react";
 
+import { storeRegistry } from "@/shared/lib/store-registry";
+
 export interface ViewModelConstructor<TContext> {
   systemFileName?: string;
   props?: Record<string, any>;
@@ -51,6 +53,9 @@ export function createUseStore<TContext>(
   function useStore(ViewModel?: any, props?: any, exclude?: any) {
     const isFirstRenderRef = useRef(true);
     const context = useCtx();
+
+    // делает стор видимым вне дерева провайдера (например, для крошек в конфиге роута)
+    useEffect(() => storeRegistry.retain(ctx, context), [context]);
 
     useState(() => {
       if (!ViewModel) options?.beforeMount?.(context);

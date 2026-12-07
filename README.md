@@ -20,27 +20,19 @@ pnpm typecheck
 
 ## Как это устроено
 
-1. Крошки полностью описываются в роутах через `handle.breadcrumb` (`src/app/router.tsx`):
+1. Крошки описываются только в роутах, в `handle.breadcrumb` (`src/app/router.tsx`) — строка или функция:
    ```ts
    handle: {
-     breadcrumb: {
-       fallback: ({ params }) => `Пост #${params.postId}`,
-       from: [
-         fromStore(PostPageModuleContext, (m, { params }) =>
-           byParam(m.postModel.post, params.postId)?.title),
-       ],
-     },
+     breadcrumb: ({ params, get }) =>
+       get(PostPageModuleContext)?.postModel.post?.title ?? `Пост #${params.postId}`,
    } satisfies RouteHandle
    ```
-   - строка / `({ params }) => string` — статичная крошка;
-   - `from` — из каких сторов страниц брать заголовок (первый непустой из смонтированных).
-     Тип `m` выводится из Context. `byParam` защищает от устаревших данных при смене :id.
-2. Данные детали живут только в сторе страницы, VM страниц про крошки не знают.
-   Провайдер страницы вместо `<Context value>` использует `<ModuleProvider context value>` —
-   он регистрирует page module в observable `ModulesRegistry` (в `Globals`).
-3. `AppRouter` держит `matches` в MobX, `BreadcrumbsVM` собирает крошки как computed:
-   `значение из стора ?? кэш по pathname ?? fallback`. Кэш нужен, чтобы имя оставалось
-   в крошке после ухода со страницы (профиль → пост).
+   `get(Context)` возвращает смонтированный стор страницы (типизирован по Context) или `undefined`.
+   Можно читать несколько сторов через `??` (см. роут `:userId`: профиль или автор поста).
+2. Данные детали живут только в сторе страницы. Страницы, провайдеры и VM про крошки не знают:
+   `createUseStore` сам регистрирует стор в observable `storeRegistry`, пока он смонтирован.
+3. `AppRouter` держит `matches` в MobX, `BreadcrumbsVM` собирает крошки как computed —
+   заголовок обновляется сам, когда меняются данные в сторе.
 4. Ссылка в крошке возвращает на страницу с последними query-параметрами
    (`AppRouter.savedSearch`), так что фильтры не теряются.
 5. `document.title` обновляется по последней крошке.
