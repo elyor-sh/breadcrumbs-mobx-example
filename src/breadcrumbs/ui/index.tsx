@@ -16,14 +16,14 @@ export const Breadcrumbs = observer(() => {
             {item.current ? (
               <span
                 aria-current="page"
-                className={`max-w-xs truncate font-medium text-slate-900 ${item.resolving ? "animate-pulse" : ""}`}
+                className="max-w-xs truncate font-medium text-slate-900"
               >
                 {item.title}
               </span>
             ) : (
               <Link
                 to={item.to}
-                className={`max-w-xs truncate transition-colors hover:text-slate-900 ${item.resolving ? "animate-pulse" : ""}`}
+                className="max-w-xs truncate transition-colors hover:text-slate-900"
               >
                 {item.title}
               </Link>

@@ -1,5 +1,7 @@
+import { appendBreadcrumb } from "@/breadcrumbs/lib/append-breadcrumb";
 import { getUserPosts } from "@/posts/api";
 import type { ProfilePageModuleContextType } from "@/profile/provider/config";
+import { ROUTE_ID } from "@/shared/constants/routes";
 import { appendAutoRun } from "@/shared/lib/autorun";
 import { createEffect, type ParamsWithSignal } from "@/shared/lib/create-effect";
 import type { ViewModelConstructor } from "@/shared/lib/create-use-store";
@@ -22,6 +24,12 @@ export class ProfileVM implements ViewModel {
     return this.context.profileModel;
   }
 
+  /** Пользователь из стора, если он соответствует текущему :userId */
+  get user() {
+    const { user } = this.model;
+    return user?.id === this.userId ? user : null;
+  }
+
   loadProfile = createEffect(
     async ({ signal, userId }: ParamsWithSignal<{ userId: number }>) => {
       const [user, posts] = await Promise.all([
@@ -37,6 +45,14 @@ export class ProfileVM implements ViewModel {
     appendAutoRun(this, () => {
       this.loadProfile({ userId: this.userId }).catch(noop);
     });
+
+    // крошка берёт имя из стора страницы — отдельного запроса нет
+    appendBreadcrumb(
+      this,
+      this.context.breadcrumbsModel,
+      ROUTE_ID.user,
+      () => this.user?.name,
+    );
   }
 
   beforeUnmount() {

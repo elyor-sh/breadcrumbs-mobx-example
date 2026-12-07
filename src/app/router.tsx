@@ -6,13 +6,14 @@ import { NotFoundPage } from "@/pages/not-found";
 import { PostPage } from "@/pages/post";
 import { UserPage } from "@/pages/user";
 import { UsersPage } from "@/pages/users";
-import { getPost } from "@/posts/api";
-import { getUser } from "@/users/api";
+import { ROUTE_ID } from "@/shared/constants/routes";
 import { AppLayout } from "@/widgets/app-layout";
 
 /**
  * Хлебные крошки описываются прямо в дереве роутов через `handle.breadcrumb`.
  * Цепочка крошек = цепочка совпавших роутов (router.state.matches).
+ * Динамические заголовки (имя, заголовок поста) подставляет сама страница
+ * из своего стора через appendBreadcrumb — без лишних запросов.
  */
 export const router = createBrowserRouter([
   {
@@ -27,35 +28,19 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <UsersPage /> },
           {
+            id: ROUTE_ID.user,
             path: ":userId",
             handle: {
-              breadcrumb: {
-                title: ({ params }) => `Пользователь #${params.userId}`,
-                resolve: async ({ params, signal }) => {
-                  const user = await getUser({
-                    id: Number(params.userId),
-                    signal,
-                  });
-                  return user.name;
-                },
-              },
+              breadcrumb: ({ params }) => `Пользователь #${params.userId}`,
             } satisfies RouteHandle,
             children: [
               { index: true, element: <UserPage /> },
               {
+                id: ROUTE_ID.post,
                 path: "posts/:postId",
                 element: <PostPage />,
                 handle: {
-                  breadcrumb: {
-                    title: ({ params }) => `Пост #${params.postId}`,
-                    resolve: async ({ params, signal }) => {
-                      const post = await getPost({
-                        id: Number(params.postId),
-                        signal,
-                      });
-                      return post.title;
-                    },
-                  },
+                  breadcrumb: ({ params }) => `Пост #${params.postId}`,
                 } satisfies RouteHandle,
               },
             ],

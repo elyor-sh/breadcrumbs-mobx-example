@@ -1,4 +1,5 @@
 import { observer } from "mobx-react-lite";
+import { Link } from "react-router";
 
 import { usePostPageModuleContext } from "@/posts/provider/config";
 import { PostDetailsVM } from "@/posts/view-model";
@@ -6,7 +7,8 @@ import { ErrorMessage, Loader, PageTitle } from "@/shared/ui/state";
 
 export const PostDetails = observer(() => {
   const { vm } = usePostPageModuleContext(PostDetailsVM);
-  const { post, comments } = vm.model;
+  const { comments, author } = vm.model;
+  const { post } = vm;
 
   if (vm.loadPost.state.loading) return <Loader />;
   if (vm.loadPost.state.error) {
@@ -17,6 +19,17 @@ export const PostDetails = observer(() => {
   return (
     <article>
       <PageTitle>{post.title}</PageTitle>
+      {author && (
+        <p className="mb-4 text-sm text-slate-500">
+          Автор:{" "}
+          <Link
+            to={`/users/${author.id}`}
+            className="text-blue-600 hover:underline"
+          >
+            {author.name}
+          </Link>
+        </p>
+      )}
       <p className="mb-8 leading-relaxed text-slate-700">{post.body}</p>
 
       <h2 className="mb-3 font-semibold">Комментарии ({comments.length})</h2>

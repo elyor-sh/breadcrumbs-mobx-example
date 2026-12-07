@@ -9,7 +9,7 @@ import { useGlobalsContext } from "@/providers/global/config";
 export const ProfileProvider = ({ children }: { children: ReactNode }) => {
   const { context } = useGlobalsContext();
   const [profilePageModule] = useState(
-    () => new ProfilePageModule(context.appRouter),
+    () => new ProfilePageModule(context.appRouter, context.breadcrumbsModel),
   );
 
   return (

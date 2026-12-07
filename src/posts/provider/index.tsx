@@ -6,7 +6,7 @@ import { useGlobalsContext } from "@/providers/global/config";
 export const PostProvider = ({ children }: { children: ReactNode }) => {
   const { context } = useGlobalsContext();
   const [postPageModule] = useState(
-    () => new PostPageModule(context.appRouter),
+    () => new PostPageModule(context.appRouter, context.breadcrumbsModel),
   );
 
   return (

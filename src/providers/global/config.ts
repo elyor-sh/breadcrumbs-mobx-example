@@ -14,7 +14,7 @@ export class Globals {
 
   constructor(appRouter: AppRouter) {
     this.appRouter = appRouter;
-    this.breadcrumbsModel = new BreadcrumbsModel();
+    this.breadcrumbsModel = new BreadcrumbsModel(appRouter);
   }
 }
 

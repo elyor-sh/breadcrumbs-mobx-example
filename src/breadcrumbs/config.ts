@@ -6,19 +6,10 @@ export type BreadcrumbArgs = {
 };
 
 /**
- * - строка — статичный заголовок;
- * - `title` — синхронный (fallback) заголовок, может зависеть от params;
- * - `resolve` — асинхронный заголовок (например имя пользователя из API).
- *   Результат кэшируется по pathname в BreadcrumbsModel.
+ * Fallback-заголовок крошки. Показывается сразу и до тех пор,
+ * пока страница не подставит реальный заголовок из своего стора (appendBreadcrumb).
  */
-export type BreadcrumbConfig =
-  | string
-  | {
-      title: string | ((args: BreadcrumbArgs) => string);
-      resolve?: (
-        args: BreadcrumbArgs & { signal: AbortSignal },
-      ) => Promise<string>;
-    };
+export type BreadcrumbConfig = string | ((args: BreadcrumbArgs) => string);
 
 /** Тип для `handle` роутов react-router */
 export type RouteHandle = {
@@ -30,7 +21,6 @@ export type BreadcrumbItem = {
   title: string;
   to: string;
   current: boolean;
-  resolving: boolean;
 };
 
 export function getBreadcrumbConfig(

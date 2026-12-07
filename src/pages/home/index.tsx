@@ -2,17 +2,21 @@ import { Link } from "react-router";
 
 import { PageTitle } from "@/shared/ui/state";
 
-const ROUTE_EXAMPLE = `{
-  path: ":userId",
+const ROUTE_EXAMPLE = `// router.tsx — роут объявляет крошку и fallback-заголовок
+{
+  id: ROUTE_ID.post,
+  path: "posts/:postId",
+  element: <PostPage />,
   handle: {
-    breadcrumb: {
-      // показывается сразу
-      title: ({ params }) => \`Пользователь #\${params.userId}\`,
-      // подменяет title, когда загрузится (кэш по pathname)
-      resolve: async ({ params, signal }) =>
-        (await getUser({ id: Number(params.userId), signal })).name,
-    },
+    breadcrumb: ({ params }) => \`Пост #\${params.postId}\`,
   } satisfies RouteHandle,
+}
+
+// posts/view-model — страница подставляет заголовок из СВОЕГО стора
+afterMount() {
+  appendAutoRun(this, () => this.loadPost({ postId: this.postId }));
+  appendBreadcrumb(this, this.context.breadcrumbsModel,
+    ROUTE_ID.post, () => this.post?.title);
 }`;
 
 const links = [
@@ -36,8 +40,9 @@ export const HomePage = () => {
           <code>BreadcrumbsVM</code> строит из них список (computed).
         </li>
         <li>
-          Асинхронные заголовки (имя пользователя, заголовок поста) грузятся
-          через <code>createEffect</code>, отменяются при навигации и кэшируются.
+          Динамические заголовки (имя, заголовок поста) берутся из стора
+          страницы через <code>appendBreadcrumb</code> — без лишних запросов;
+          кэшируются по pathname и живут дальше после ухода со страницы.
         </li>
         <li>
           Крошка возвращает на страницу с теми же query-параметрами (фильтры
