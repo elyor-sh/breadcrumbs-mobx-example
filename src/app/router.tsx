@@ -1,19 +1,19 @@
 import { createBrowserRouter } from "react-router";
 
-import type { RouteHandle } from "@/breadcrumbs/config";
+import { byParam, fromStore, type RouteHandle } from "@/breadcrumbs/config";
 import { HomePage } from "@/pages/home";
 import { NotFoundPage } from "@/pages/not-found";
 import { PostPage } from "@/pages/post";
 import { UserPage } from "@/pages/user";
 import { UsersPage } from "@/pages/users";
-import { ROUTE_ID } from "@/shared/constants/routes";
+import { PostPageModuleContext } from "@/posts/provider/config";
+import { ProfilePageModuleContext } from "@/profile/provider/config";
 import { AppLayout } from "@/widgets/app-layout";
 
 /**
- * Хлебные крошки описываются прямо в дереве роутов через `handle.breadcrumb`.
- * Цепочка крошек = цепочка совпавших роутов (router.state.matches).
- * Динамические заголовки (имя, заголовок поста) подставляет сама страница
- * из своего стора через appendBreadcrumb — без лишних запросов.
+ * Хлебные крошки полностью описываются в дереве роутов (`handle.breadcrumb`).
+ * Динамические заголовки читаются из сторов страниц через `fromStore` —
+ * страницам и их VM ничего делать не нужно, лишних запросов нет.
  */
 export const router = createBrowserRouter([
   {
@@ -28,19 +28,42 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <UsersPage /> },
           {
-            id: ROUTE_ID.user,
             path: ":userId",
             handle: {
-              breadcrumb: ({ params }) => `Пользователь #${params.userId}`,
+              breadcrumb: {
+                fallback: ({ params }) => `Пользователь #${params.userId}`,
+                from: [
+                  // профиль пользователя
+                  fromStore(
+                    ProfilePageModuleContext,
+                    (m, { params }) =>
+                      byParam(m.profileModel.user, params.userId)?.name,
+                  ),
+                  // страница поста знает автора → работает и на deep link
+                  fromStore(
+                    PostPageModuleContext,
+                    (m, { params }) =>
+                      byParam(m.postModel.author, params.userId)?.name,
+                  ),
+                ],
+              },
             } satisfies RouteHandle,
             children: [
               { index: true, element: <UserPage /> },
               {
-                id: ROUTE_ID.post,
                 path: "posts/:postId",
                 element: <PostPage />,
                 handle: {
-                  breadcrumb: ({ params }) => `Пост #${params.postId}`,
+                  breadcrumb: {
+                    fallback: ({ params }) => `Пост #${params.postId}`,
+                    from: [
+                      fromStore(
+                        PostPageModuleContext,
+                        (m, { params }) =>
+                          byParam(m.postModel.post, params.postId)?.title,
+                      ),
+                    ],
+                  },
                 } satisfies RouteHandle,
               },
             ],

@@ -7,8 +7,7 @@ import { ErrorMessage, Loader, PageTitle } from "@/shared/ui/state";
 
 export const PostDetails = observer(() => {
   const { vm } = usePostPageModuleContext(PostDetailsVM);
-  const { comments, author } = vm.model;
-  const { post } = vm;
+  const { post, comments, author } = vm.model;
 
   if (vm.loadPost.state.loading) return <Loader />;
   if (vm.loadPost.state.error) {

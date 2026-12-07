@@ -20,18 +20,27 @@ pnpm typecheck
 
 ## Как это устроено
 
-1. Крошки объявляются прямо в роутах через `handle.breadcrumb` (`src/app/router.tsx`):
-   строка или функция от `params` — это fallback, который виден сразу.
-2. Данные детали живут в сторе страницы. VM страницы привязывает к нему заголовок крошки:
+1. Крошки полностью описываются в роутах через `handle.breadcrumb` (`src/app/router.tsx`):
    ```ts
-   appendBreadcrumb(this, this.context.breadcrumbsModel, ROUTE_ID.post, () => this.post?.title);
+   handle: {
+     breadcrumb: {
+       fallback: ({ params }) => `Пост #${params.postId}`,
+       from: [
+         fromStore(PostPageModuleContext, (m, { params }) =>
+           byParam(m.postModel.post, params.postId)?.title),
+       ],
+     },
+   } satisfies RouteHandle
    ```
-   Это MobX-reaction: крошка обновляется вместе с данными (переименовали пост — обновилась),
-   disposer снимается при unmount, последнее значение кэшируется по pathname.
-   Отдельных запросов за заголовком нет. Страница может заполнить и родительскую крошку
-   (пост знает автора → крошка пользователя на deep link).
-3. `AppRouter` (`shared/lib/use-init-router`) держит `location` и `matches` роутера в MobX,
-   `BreadcrumbsVM` собирает список крошек как computed: `titles[pathname] ?? fallback`.
+   - строка / `({ params }) => string` — статичная крошка;
+   - `from` — из каких сторов страниц брать заголовок (первый непустой из смонтированных).
+     Тип `m` выводится из Context. `byParam` защищает от устаревших данных при смене :id.
+2. Данные детали живут только в сторе страницы, VM страниц про крошки не знают.
+   Провайдер страницы вместо `<Context value>` использует `<ModuleProvider context value>` —
+   он регистрирует page module в observable `ModulesRegistry` (в `Globals`).
+3. `AppRouter` держит `matches` в MobX, `BreadcrumbsVM` собирает крошки как computed:
+   `значение из стора ?? кэш по pathname ?? fallback`. Кэш нужен, чтобы имя оставалось
+   в крошке после ухода со страницы (профиль → пост).
 4. Ссылка в крошке возвращает на страницу с последними query-параметрами
    (`AppRouter.savedSearch`), так что фильтры не теряются.
 5. `document.title` обновляется по последней крошке.

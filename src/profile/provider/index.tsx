@@ -5,16 +5,17 @@ import {
   ProfilePageModuleContext,
 } from "@/profile/provider/config";
 import { useGlobalsContext } from "@/providers/global/config";
+import { ModuleProvider } from "@/providers/global/module-provider";
 
 export const ProfileProvider = ({ children }: { children: ReactNode }) => {
   const { context } = useGlobalsContext();
   const [profilePageModule] = useState(
-    () => new ProfilePageModule(context.appRouter, context.breadcrumbsModel),
+    () => new ProfilePageModule(context.appRouter),
   );
 
   return (
-    <ProfilePageModuleContext value={profilePageModule}>
+    <ModuleProvider context={ProfilePageModuleContext} value={profilePageModule}>
       {children}
-    </ProfilePageModuleContext>
+    </ModuleProvider>
   );
 };

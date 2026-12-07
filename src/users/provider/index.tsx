@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 
 import { useGlobalsContext } from "@/providers/global/config";
+import { ModuleProvider } from "@/providers/global/module-provider";
 import { ValidatedQueryParams } from "@/shared/lib/query-params";
 import { userListQueryParamsSchema } from "@/users/api";
 import {
@@ -22,8 +23,8 @@ export const UsersProvider = ({ children }: { children: ReactNode }) => {
   );
 
   return (
-    <UsersPageModuleContext value={usersPageModule}>
+    <ModuleProvider context={UsersPageModuleContext} value={usersPageModule}>
       {children}
-    </UsersPageModuleContext>
+    </ModuleProvider>
   );
 };
